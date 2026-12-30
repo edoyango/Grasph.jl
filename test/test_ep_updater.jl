@@ -83,4 +83,26 @@ using StaticArrays
         @test f_final ≈ 0.0 atol=1e-7
         @test !iszero(ps.strain_p[1])
     end
+
+    @testset "Hydrostatic trial stress returns to the apex" begin
+        # Isotropic extension from zero stress. Every number is exact in floating
+        # point, so the trial stress is exactly hydrostatic (J2 = 0) with f > 0.
+        ps = ElastoPlasticParticleSystem("test", 1, 2, 4, 1.0, 100.0)
+        ps.strain_rate[1] = SVector(1.0, 1.0, 1.0, 0.0)
+        ElastoPlasticStressUpdater(E, 0.25, phi, psi, 10.0)(ps, 1, 2.0^-10)
+        @test ps.stress[1] ≈ SVector(1, 1, 1, 0) * (10.0 / tan(phi))
+
+        # A particle at the apex with no neighbours has zero strain rate and
+        # vorticity. f is then zero up to round-off, so whether it is positive
+        # depends on phi and cohesion.
+        for phi in deg2rad.(10:45), c in (500.0, 1000.0, 2000.0)
+            u  = ElastoPlasticStressUpdater(E, nu, phi, psi, c)
+            ps = ElastoPlasticParticleSystem("test", 1, 2, 4, 1.0, 100.0)
+            ps.strain_rate[1] = SVector(1.0, 1.0, 0.0, 0.0)
+            u(ps, 1, 1.0)  # far past the apex in one step
+            ps.strain_rate[1] = zero(SVector{4, Float64})
+            u(ps, 1, dt)
+            @test ps.stress[1] ≈ SVector(1, 1, 1, 0) * (c / tan(phi))
+        end
+    end
 end
