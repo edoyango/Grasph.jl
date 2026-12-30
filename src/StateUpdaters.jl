@@ -247,11 +247,12 @@ end
     dσ_zz = D0 * (ν*dε_xx + ν*dε_yy + (one(T) - ν)*dε_zz)
     dσ_xy = D0 * (one(T) - 2*ν) * dε_xy
 
-    # Step 4 — Jaumann rate correction (uses old stress σ_n, not trial)
+    # Step 4 — Jaumann rate correction (uses old stress σ_n, not trial):
+    # σ̇ = σ̊ + Wσ - σW with W_xy = ω = (∂v_x/∂y - ∂v_y/∂x)/2, W_yx = -ω
     ω_dt     = ω * dt
-    dσ_xx -= 2*σ_xy * ω_dt
-    dσ_yy += 2*σ_xy * ω_dt
-    dσ_xy += (σ_xx - σ_yy) * ω_dt
+    dσ_xx += 2*σ_xy * ω_dt
+    dσ_yy -= 2*σ_xy * ω_dt
+    dσ_xy += (σ_yy - σ_xx) * ω_dt
     # dσ_zz unchanged — no out-of-plane vorticity in 2D plane strain
 
     # Step 5 — Trial stress
@@ -344,11 +345,12 @@ At each call the elastic stress increment is:
 
     Δσ = D_e : Δε,   Δε = ε̇ · dt
 
-followed by the Jaumann objective rate correction (uses current vorticity ω):
+followed by the Jaumann objective rate correction (uses current vorticity
+ω = W_xy = (∂v_x/∂y - ∂v_y/∂x)/2; σ̇ = σ̊ + Wσ - σW):
 
-    Δσ_xx -= 2 σ_xy ω dt
-    Δσ_yy += 2 σ_xy ω dt
-    Δσ_xy += (σ_xx - σ_yy) ω dt
+    Δσ_xx += 2 σ_xy ω dt
+    Δσ_yy -= 2 σ_xy ω dt
+    Δσ_xy += (σ_yy - σ_xx) ω dt
 
 The mean normal stress is stored in `ps.p[i]` as the isotropic pressure
 (positive compressive convention: p = −tr(σ)/3).
@@ -389,11 +391,11 @@ end
     dσ_zz = D0 * (ν*dε_xx + ν*dε_yy + (one(T) - ν)*dε_zz)
     dσ_xy = D0 * (one(T) - 2*ν) * dε_xy
 
-    # Jaumann rate correction
+    # Jaumann rate correction: σ̇ = σ̊ + Wσ - σW with W_xy = ω, W_yx = -ω
     ω_dt  = ω * dt
-    dσ_xx -= 2*σ_xy * ω_dt
-    dσ_yy += 2*σ_xy * ω_dt
-    dσ_xy += (σ_xx - σ_yy) * ω_dt
+    dσ_xx += 2*σ_xy * ω_dt
+    dσ_yy -= 2*σ_xy * ω_dt
+    dσ_xy += (σ_yy - σ_xx) * ω_dt
 
     new_xx = σ_xx + dσ_xx
     new_yy = σ_yy + dσ_yy

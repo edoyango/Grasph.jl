@@ -49,11 +49,31 @@ using StaticArrays
         
         upd(ps, 1, dt)
         
-        # Expected rotation:
-        # Δσ_xy = (σ_xx - σ_yy) * ω_xy * dt
-        # Δσ_xy = (1.0e5 - 0) * 10 * 0.001 = 1000.0
-        @test ps.stress[1][4] ≈ 1000.0
+        # Jaumann: σ̇ = Wσ - σW with W_xy = ω, so
+        # Δσ_xy = (σ_yy - σ_xx) * ω * dt = (0 - 1.0e5) * 10 * 0.001 = -1000.0
+        @test ps.stress[1][4] ≈ -1000.0
         @test ps.stress[1][1] ≈ 1.0e5
+    end
+
+    @testset "Rigid rotation turns the stress the right way ($(nameof(typeof(u))))" for u in
+            (upd, HookeLawStressUpdater(E, nu))
+        # v = θ̇ (-y, x): counter-clockwise rigid rotation, ω = (∂v_x/∂y - ∂v_y/∂x)/2 = -θ̇.
+        # σ = diag(σ1, σ2) turned by θ has σ_xy = (σ1 - σ2) sin θ cos θ: -50 kPa at 45°.
+        ps = ElastoPlasticParticleSystem("test", 1, 2, 4, 1.0, 100.0)
+        ps.stress[1]      = SVector(-200e3, -100e3, -150e3, 0.0)
+        ps.strain_rate[1] = zero(SVector{4, Float64})
+        nsteps = 10_000
+        θ = π / 4
+        h = 1e-3
+        ps.vorticity[1] = -θ / (nsteps * h)
+        for _ in 1:nsteps
+            u(ps, 1, h)
+        end
+        c, s = cos(θ), sin(θ)
+        @test ps.stress[1][4] ≈ (-200e3 + 100e3) * s * c rtol = 1e-3
+        @test ps.stress[1][1] ≈ -200e3 * c^2 - 100e3 * s^2 rtol = 1e-3
+        @test ps.stress[1][2] ≈ -200e3 * s^2 - 100e3 * c^2 rtol = 1e-3
+        @test ps.stress[1][3] ≈ -150e3
     end
 
     @testset "Plastic Return Mapping (Drucker-Prager)" begin
