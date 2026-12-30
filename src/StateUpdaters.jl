@@ -279,12 +279,13 @@ end
     f = α_φ * I1 + sqJ2 - k_c
 
     # Step 7 — Plastic return (only if f > 0)
+    # A hydrostatic trial stress (sqJ2 = 0) has no flow direction; step 8 returns it to the apex
     dε_p_xx = zero(T)
     dε_p_yy = zero(T)
     dε_p_zz = zero(T)
     dε_p_xy = zero(T)
 
-    if f > zero(T)
+    if f > zero(T) && sqJ2 > zero(T)
         α_ψ = 2*sin(ψ) / (sqrt3 * (3 - sin(ψ)))
 
         inv2sqJ2 = inv(2 * sqJ2)
